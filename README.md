@@ -3,6 +3,8 @@
 A single-user MCQ quiz written in **8086 Assembly language** for my Computer
 Organization & Assembly Language (COAL) course project, built and run in **EMU8086**.
 
+![Quiz Application with Timer](screenshots/coal-quiz.png)
+
 ## Features
 
 - 10 fixed MCQs on COAL topics (SHL, LOOP, interrupts, registers and more)
