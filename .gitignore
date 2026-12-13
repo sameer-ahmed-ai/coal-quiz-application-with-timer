@@ -1,0 +1,4 @@
+*.obj
+*.exe
+*.lst
+.DS_Store
