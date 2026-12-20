@@ -1,5 +1,7 @@
 # Multi Subject Quiz Application with Timer (EMU8086 Assembly)
 
+![Quiz Menu](screenshots/quiz-menu-screenshot.png)
+
 A console quiz application written in 8086 Assembly for the Computer Organization & Assembly Language (COAL) course project at Barani Institute of Information Technology (BIIT).
 
 ## Features
