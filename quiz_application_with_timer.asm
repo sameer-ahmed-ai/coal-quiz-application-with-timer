@@ -1,65 +1,335 @@
 .MODEL SMALL
 .STACK 100H
+
 .DATA
 
-    W1 DB 13,10,'::::::: QUIZ APPLICATION WITH TIMER :::::::$'
-    W2 DB 13,10,'Single User MCQ Quiz$'
-    W3 DB 13,10,'Total Questions: 10$'
-    W4 DB 13,10,'Total Time: 2 Minutes (One Overall Timer)$'
-    W5 DB 13,10,'Press A, B, C or D to answer a question.$'
-    W6 DB 13,10,'Press S to SKIP a question (Skip is permanent).$'
-    W7 DB 13,10,'Press any key to START the quiz...$'
+    NAME_BUF    DB 21
+    NAME_LEN    DB 0
+    NAME_TEXT   DB 21 DUP('$')
+    NAME_LETTERS DB 0
 
-    Q1 DB 13,10,'Q1. What does the SHL instruction do?',13,10,'A. It shifts bits to the right',13,10,'B. It shifts bits to the left (value x 2)',13,10,'C. It adds two numbers',13,10,'D. It clears the memory',13,10,'$'
-    Q2 DB 13,10,'Q2. What is the Hexadecimal of Decimal 25?',13,10,'A. 19H',13,10,'B. 25H',13,10,'C. 1AH',13,10,'D. 21H',13,10,'$'
-    Q3 DB 13,10,'Q3. Which register does the LOOP instruction use as a counter?',13,10,'A. AX',13,10,'B. BX',13,10,'C. CX',13,10,'D. DX',13,10,'$'
-    Q4 DB 13,10,'Q4. Which interrupt is used for DOS services (input/output)?',13,10,'A. INT 10H',13,10,'B. INT 16H',13,10,'C. INT 1AH',13,10,'D. INT 21H',13,10,'$'
-    Q5 DB 13,10,'Q5. What are PROC and ENDP used for?',13,10,'A. To define a procedure',13,10,'B. To define an array',13,10,'C. To define a variable',13,10,'D. To run a loop',13,10,'$'
-    Q6 DB 13,10,'Q6. The AX register of 8086 is made of which two 8-bit registers?',13,10,'A. BL and BH',13,10,'B. AL and AH',13,10,'C. CL and CH',13,10,'D. DL and DH',13,10,'$'
-    Q7 DB 13,10,'Q7. Which instruction is mostly used after the CMP instruction?',13,10,'A. PUSH',13,10,'B. RET',13,10,'C. Conditional Jump (JE, JNE)',13,10,'D. MOV',13,10,'$'
-    Q8 DB 13,10,'Q8. What is the largest unsigned value that can be stored in one Byte?',13,10,'A. 255',13,10,'B. 127',13,10,'C. 256',13,10,'D. 100',13,10,'$'
-    Q9 DB 13,10,'Q9. What is INT 1AH used for?',13,10,'A. For keyboard input',13,10,'B. For printing on screen',13,10,'C. For BIOS Clock / System Time (ticks)',13,10,'D. For opening a file',13,10,'$'
-    Q10 DB 13,10,'Q10. Which register is used with the Stack in 8086?',13,10,'A. IP',13,10,'B. CS',13,10,'C. DS',13,10,'D. SP (Stack Pointer)',13,10,'$'
+    TITLE1 DB 13,10,'::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::$'
+    TITLE2 DB 13,10,'        MULTI SUBJECT QUIZ APPLICATION WITH TIMER$'
+    TITLE3 DB 13,10,'::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::$'
+    NAME_PROMPT DB 13,10,13,10,'Enter your name to start the quiz: $'
+    NAME_INVALID DB 13,10,'Invalid name! Minimum 3 letters, letters and spaces only (max 20).$'
+    WELCOME_MSG DB 13,10,13,10,'Welcome, $'
 
-    QOFF DW OFFSET Q1, OFFSET Q2, OFFSET Q3, OFFSET Q4, OFFSET Q5
-         DW OFFSET Q6, OFFSET Q7, OFFSET Q8, OFFSET Q9, OFFSET Q10
-    CORRECT_ANS DB 'B','A','C','D','A','B','C','A','C','D'
-    USER_ANS    DB 10 DUP(0)
+    MENU_TITLE DB 13,10,13,10,':::::::::::: QUIZ MENU ::::::::::::$'
+    MENU1 DB 13,10,'1. Computer Quiz$'
+    MENU2 DB 13,10,'2. Cyber Quiz$'
+    MENU3 DB 13,10,'3. COAL Quiz$'
+    MENU0 DB 13,10,'0. Exit$'
+    MENU_PROMPT DB 13,10,13,10,'Enter your choice (0-3): $'
+    MENU_INVALID DB 13,10,'Invalid choice! Please enter 0, 1, 2 or 3.$'
+    ALREADY_MSG DB 13,10,'You have already attempted this quiz. Please choose another subject.$'
+    STATUS_DONE DB ' [Attempted]$'
+    STATUS_NOT DB ' [Not Attempted]$'
+    YOU_SELECTED DB 'You Selected: $'
 
-    TOTAL_Q       DW 10
-    CUR_Q         DW 0
-    ANS_KEY       DB 0
-    START_TICKS   DW 0
-    ELAPSED       DW 0
-    TOTAL_TICKS   DW 2184
-    TOTAL_SECONDS DW 120
-    TIME_UP       DB 0
-    CORRECT_COUNT DB 0
-    WRONG_COUNT   DB 0
-    SKIP_COUNT    DB 0
-    PERCENT       DB 0
+    INSTR_TITLE DB 13,10,13,10,':::::::::::: QUIZ INSTRUCTIONS ::::::::::::$'
+    INSTR1 DB 13,10,'Quiz: $'
+    INSTR2 DB 13,10,'Total Questions: 10$'
+    INSTR3 DB 13,10,'Total Time: 1 Minute 30 Seconds$'
+    INSTR4 DB 13,10,'Answer only with A, B, C or D.$'
+    INSTR5 DB 13,10,'If time finishes, remaining questions will be skipped automatically.$'
+    PRESS_START DB 13,10,13,10,'Press any key to start quiz and timer...$'
 
-    R1 DB 13,10,'::::::: TIME UP QUIZ AUTO-SUBMITTED :::::::$'
-    R2 DB 13,10,'::::::: QUIZ COMPLETED ::::::$'
-    R3 DB 13,10,'Total Correct: $'
-    R4 DB 13,10,'Total Wrong: $'
-    R5 DB 13,10,'Total Skipped: $'
-    R6 DB 13,10,'Percentage: $'
-    R7 DB 13,10,' %$'
-    MSG_D DB 13,10,'Press D to View Quiz Details, Any other key to Exit...$'
-    R9 DB 13,10,'::::::: QUIZ DETAILS ::::::$'
-    R10 DB 13,10,' -> Your Answer: $'
-    R11 DB 13,10,' -> Status: $'
-    R12 DB 'Correct$'
-    R13 DB 'Wrong$'
-    R14 DB 'Skipped$'
-    R15 DB 13,10,'::::::: THANK YOU QUIZ FINISHED :::::::$'
-    R16 DB ' -> Correct Answer: $'
-    R17 DB 13,10,'Press Y to Start Quiz Again or Press N to Exit...$'
-    SEL1 DB 'You Selected: $'
-    INV1 DB 13,10,'Invalid Input! Press only A, B, C, D or S.$'
-    T1 DB 13,10,'Time Left: $'
-    T2 DB ' Sec  $'
+    QUESTION_MSG DB ' - Question $'
+    OF_10_MSG DB ' of 10$'
+    TIME_LEFT_MSG DB 13,10,'Time Left: $'
+    SECONDS_MSG DB ' seconds  [$'
+    BAR_END DB ']$'
+    ANSWER_PROMPT DB 13,10,'Enter your answer (A-D): $'
+    INVALID_ANSWER DB 13,10,'Invalid answer! Only A, B, C or D is allowed.$'
+
+    TIME_UP_MSG DB 13,10,13,10,'TIME UP! Quiz submitted automatically.$'
+    RESULT_TITLE DB 13,10,13,10,':::::::::::: QUIZ RESULT ::::::::::::$'
+    NAME_LABEL DB 13,10,'Student Name: $'
+    QUIZ_LABEL DB 13,10,'Quiz: $'
+    CORRECT_LABEL DB 13,10,'Correct Answers: $'
+    WRONG_LABEL DB 13,10,'Wrong Answers: $'
+    SKIP_LABEL DB 13,10,'Skipped Due To Time: $'
+    PERCENT_LABEL DB 13,10,'Percentage: $'
+    PERCENT_SIGN DB ' %$'
+
+    ASK_ANOTHER_MSG DB 13,10,13,10,'Do you want to attempt another subject quiz? (Y/N): $'
+    YN_INVALID DB 13,10,'Invalid input! Please press Y for Yes or N for No.$'
+    ALL_DONE_MSG DB 13,10,13,10,'You have attempted all 3 quizzes.$'
+    DETAILS_PROMPT DB 13,10,13,10,'Press D for Details, any other key to Exit: $'
+
+    DETAILS_TITLE DB 13,10,13,10,':::::::::::: FINAL DETAILS ::::::::::::$'
+    STATUS_LABEL DB 13,10,'Status: $'
+    ATTEMPTED_MSG DB 'Attempted$'
+    NOT_ATTEMPTED_MSG DB 'Not Attempted$'
+    Q_LABEL DB 13,10,'Q$'
+    YOUR_ANS_LABEL DB ' - Your Answer: $'
+    CORRECT_ANS_LABEL DB ' | Correct Answer: $'
+    STATUS2_LABEL DB ' | Status: $'
+    CORRECT_WORD DB 'Correct$'
+    WRONG_WORD DB 'Wrong$'
+    SKIPPED_WORD DB 'Skipped (Time Up)$'
+
+    OVERALL_TITLE DB 13,10,13,10,':::::::::::: OVERALL PROGRESS ::::::::::::$'
+    ATTEMPTED_LABEL DB 13,10,'Quizzes Attempted: $'
+    OUT_OF_3 DB ' / 3$'
+    TOTAL_CORRECT_LABEL DB 13,10,'Total Correct Answers: $'
+    OVERALL_PERCENT_LABEL DB 13,10,'Overall Percentage: $'
+
+    THANK_YOU DB 13,10,13,10,'Thank you, $'
+    THANK_YOU2 DB '! Quiz Application Finished.$'
+
+    QUIZ1_NAME DB 'Computer Quiz$'
+    QUIZ2_NAME DB 'Cyber Quiz$'
+    QUIZ3_NAME DB 'COAL Quiz$'
+
+    CUR_QUIZ DW 0
+    CUR_Q DW 0
+    ANS_KEY DB 0
+    ATTEMPTED_COUNT DB 0
+
+    START_TICKS DW 0
+    ELAPSED DW 0
+    TOTAL_TICKS DW 1638
+    TOTAL_SECONDS DW 90
+    TIME_UP DB 0
+
+    CUR_CORRECT DB 0
+    CUR_WRONG DB 0
+    CUR_SKIP DB 0
+    CUR_PERCENT DB 0
+
+    DONE_ARR DB 3 DUP(0)
+    CORRECT_ARR DB 3 DUP(0)
+    WRONG_ARR DB 3 DUP(0)
+    SKIP_ARR DB 3 DUP(0)
+    PERCENT_ARR DB 3 DUP(0)
+
+    CALC_Q DW 0
+    DETAIL_IDX DW 0
+    DETAIL_Q DW 0
+    TEMP_CHAR DB 0
+    TEMP_CORRECT DB 0
+    TOTAL_CORRECT DB 0
+    OVERALL_PERCENT DB 0
+
+    QC1   DB 13,10,'What does CPU stand for?',13,10
+          DB 'A. Central Processing Unit',13,10
+          DB 'B. Computer Personal Unit',13,10
+          DB 'C. Central Program Utility',13,10
+          DB 'D. Control Processing User',13,10
+          DB '$'
+
+    QC2   DB 13,10,'Which memory is volatile?',13,10
+          DB 'A. ROM',13,10
+          DB 'B. Hard Disk',13,10
+          DB 'C. RAM',13,10
+          DB 'D. SSD',13,10
+          DB '$'
+
+    QC3   DB 13,10,'What is the base of the binary number system?',13,10
+          DB 'A. 8',13,10
+          DB 'B. 2',13,10
+          DB 'C. 10',13,10
+          DB 'D. 16',13,10
+          DB '$'
+
+    QC4   DB 13,10,'Which one is an input device?',13,10
+          DB 'A. Monitor',13,10
+          DB 'B. Printer',13,10
+          DB 'C. Speaker',13,10
+          DB 'D. Keyboard',13,10
+          DB '$'
+
+    QC5   DB 13,10,'Which one is an operating system?',13,10
+          DB 'A. MS Word',13,10
+          DB 'B. Windows',13,10
+          DB 'C. Google Chrome',13,10
+          DB 'D. Paint',13,10
+          DB '$'
+
+    QC6   DB 13,10,'How many bits are there in one byte?',13,10
+          DB 'A. 4',13,10
+          DB 'B. 16',13,10
+          DB 'C. 8',13,10
+          DB 'D. 32',13,10
+          DB '$'
+
+    QC7   DB 13,10,'Which one is a storage device?',13,10
+          DB 'A. Mouse',13,10
+          DB 'B. SSD',13,10
+          DB 'C. Scanner',13,10
+          DB 'D. Microphone',13,10
+          DB '$'
+
+    QC8   DB 13,10,'What does WWW stand for?',13,10
+          DB 'A. World Wide Web',13,10
+          DB 'B. Web World Window',13,10
+          DB 'C. Wide World Website',13,10
+          DB 'D. World Web Work',13,10
+          DB '$'
+
+    QC9   DB 13,10,'Which shortcut is used to copy?',13,10
+          DB 'A. Ctrl+V',13,10
+          DB 'B. Ctrl+X',13,10
+          DB 'C. Ctrl+C',13,10
+          DB 'D. Ctrl+P',13,10
+          DB '$'
+
+    QC10  DB 13,10,'What is the smallest unit of data?',13,10
+          DB 'A. Byte',13,10
+          DB 'B. Bit',13,10
+          DB 'C. Kilobyte',13,10
+          DB 'D. Megabyte',13,10
+          DB '$'
+
+    QY1   DB 13,10,'What is phishing?',13,10
+          DB 'A. Fast internet',13,10
+          DB 'B. Fake message to steal information',13,10
+          DB 'C. Antivirus software',13,10
+          DB 'D. Strong password',13,10
+          DB '$'
+
+    QY2   DB 13,10,'A strong password should contain?',13,10
+          DB 'A. Only your name',13,10
+          DB 'B. Only 123456',13,10
+          DB 'C. Letters, numbers and symbols',13,10
+          DB 'D. Your date of birth',13,10
+          DB '$'
+
+    QY3   DB 13,10,'What does malware mean?',13,10
+          DB 'A. Good software',13,10
+          DB 'B. Harmful software',13,10
+          DB 'C. Hardware part',13,10
+          DB 'D. Web browser',13,10
+          DB '$'
+
+    QY4   DB 13,10,'A firewall is used to?',13,10
+          DB 'A. Increase screen brightness',13,10
+          DB 'B. Block unauthorized network access',13,10
+          DB 'C. Store photos',13,10
+          DB 'D. Print documents',13,10
+          DB '$'
+
+    QY5   DB 13,10,'HTTPS means the website connection is?',13,10
+          DB 'A. Encrypted and secure',13,10
+          DB 'B. Very slow',13,10
+          DB 'C. Offline',13,10
+          DB 'D. Without password',13,10
+          DB '$'
+
+    QY6   DB 13,10,'An OTP should be?',13,10
+          DB 'A. Shared with everyone',13,10
+          DB 'B. Posted online',13,10
+          DB 'C. Never shared with anyone',13,10
+          DB 'D. Sent to strangers',13,10
+          DB '$'
+
+    QY7   DB 13,10,'Two-factor authentication adds?',13,10
+          DB 'A. An extra security layer',13,10
+          DB 'B. Extra storage',13,10
+          DB 'C. Faster CPU',13,10
+          DB 'D. More RAM',13,10
+          DB '$'
+
+    QY8   DB 13,10,'Antivirus helps to?',13,10
+          DB 'A. Detect and remove malware',13,10
+          DB 'B. Increase internet speed',13,10
+          DB 'C. Charge the battery',13,10
+          DB 'D. Repair the keyboard',13,10
+          DB '$'
+
+    QY9   DB 13,10,'What is a risk of public Wi-Fi?',13,10
+          DB 'A. Data can be intercepted',13,10
+          DB 'B. Screen becomes bright',13,10
+          DB 'C. Battery charges fast',13,10
+          DB 'D. Files print automatically',13,10
+          DB '$'
+
+    QY10  DB 13,10,'Best protection against data loss is?',13,10
+          DB 'A. Delete files',13,10
+          DB 'B. Regular backup',13,10
+          DB 'C. Weak password',13,10
+          DB 'D. Turn off antivirus',13,10
+          DB '$'
+
+    QL1   DB 13,10,'SHL instruction shifts bits to the?',13,10
+          DB 'A. Right',13,10
+          DB 'B. Left',13,10
+          DB 'C. Rotate only',13,10
+          DB 'D. Clear',13,10
+          DB '$'
+
+    QL2   DB 13,10,'Decimal 25 in hexadecimal is?',13,10
+          DB 'A. 19H',13,10
+          DB 'B. 25H',13,10
+          DB 'C. 1AH',13,10
+          DB 'D. 15H',13,10
+          DB '$'
+
+    QL3   DB 13,10,'LOOP instruction uses which register as counter?',13,10
+          DB 'A. AX',13,10
+          DB 'B. BX',13,10
+          DB 'C. CX',13,10
+          DB 'D. DX',13,10
+          DB '$'
+
+    QL4   DB 13,10,'DOS services are called by which interrupt?',13,10
+          DB 'A. INT 10H',13,10
+          DB 'B. INT 16H',13,10
+          DB 'C. INT 1AH',13,10
+          DB 'D. INT 21H',13,10
+          DB '$'
+
+    QL5   DB 13,10,'PROC and ENDP are used to define a?',13,10
+          DB 'A. Procedure',13,10
+          DB 'B. Array',13,10
+          DB 'C. Segment',13,10
+          DB 'D. String',13,10
+          DB '$'
+
+    QL6   DB 13,10,'AX register consists of?',13,10
+          DB 'A. AL and BL',13,10
+          DB 'B. AL and AH',13,10
+          DB 'C. AH and BH',13,10
+          DB 'D. CL and CH',13,10
+          DB '$'
+
+    QL7   DB 13,10,'CMP instruction is usually followed by?',13,10
+          DB 'A. MOV',13,10
+          DB 'B. PUSH',13,10
+          DB 'C. Conditional jump',13,10
+          DB 'D. RET',13,10
+          DB '$'
+
+    QL8   DB 13,10,'Largest unsigned value in one byte is?',13,10
+          DB 'A. 255',13,10
+          DB 'B. 256',13,10
+          DB 'C. 127',13,10
+          DB 'D. 100',13,10
+          DB '$'
+
+    QL9   DB 13,10,'INT 1AH is used to access?',13,10
+          DB 'A. Keyboard',13,10
+          DB 'B. Display',13,10
+          DB 'C. BIOS clock ticks',13,10
+          DB 'D. DOS files',13,10
+          DB '$'
+
+    QL10  DB 13,10,'Stack uses which pointer register?',13,10
+          DB 'A. IP',13,10
+          DB 'B. BP',13,10
+          DB 'C. SI',13,10
+          DB 'D. SP',13,10
+          DB '$'
+
+    QOFF_ALL DW OFFSET QC1, OFFSET QC2, OFFSET QC3, OFFSET QC4, OFFSET QC5, OFFSET QC6, OFFSET QC7, OFFSET QC8, OFFSET QC9, OFFSET QC10
+    DW OFFSET QY1, OFFSET QY2, OFFSET QY3, OFFSET QY4, OFFSET QY5, OFFSET QY6, OFFSET QY7, OFFSET QY8, OFFSET QY9, OFFSET QY10
+    DW OFFSET QL1, OFFSET QL2, OFFSET QL3, OFFSET QL4, OFFSET QL5, OFFSET QL6, OFFSET QL7, OFFSET QL8, OFFSET QL9, OFFSET QL10
+
+    CORRECT_ALL DB 'ACBDBCBACBBCBBACAAABBACDABCACD'
+
+    USER_ANS_ALL DB 30 DUP(0)
 
 .CODE
 
@@ -68,235 +338,429 @@ MAIN PROC
     MOV AX,@DATA
     MOV DS,AX
 
-    MOV AH,09H
-    LEA DX,W1
-    INT 21H
+    LEA DX,TITLE1
+    CALL PRINT
 
-    MOV AH,09H
-    LEA DX,W2
-    INT 21H
+    LEA DX,TITLE2
+    CALL PRINT
 
-    MOV AH,09H
-    LEA DX,W3
-    INT 21H
+    LEA DX,TITLE3
+    CALL PRINT
 
-    MOV AH,09H
-    LEA DX,W4
-    INT 21H
+READ_NAME:
 
-    MOV AH,09H
-    LEA DX,W5
-    INT 21H
+    LEA DX,NAME_PROMPT
+    CALL PRINT
 
-    MOV AH,09H
-    LEA DX,W6
+    MOV AH,0AH
+    LEA DX,NAME_BUF
     INT 21H
+    CALL NEW_LINE
 
-    MOV AH,09H
-    LEA DX,W7
-    INT 21H
+    CMP NAME_LEN,3
+    JB NAME_ERROR
+    MOV NAME_LETTERS,0
+    XOR DI,DI
+
+NAME_CHECK_LOOP:
+
+    XOR AX,AX
+    MOV AL,NAME_LEN
+    CMP DI,AX
+    JAE NAME_CHECK_DONE
+    MOV AL,NAME_TEXT[DI]
+    CMP AL,' '
+    JE NAME_NEXT_CHAR
+    CMP AL,'A'
+    JB NAME_ERROR
+    CMP AL,'Z'
+    JBE NAME_LETTER_FOUND
+    CMP AL,'a'
+    JB NAME_ERROR
+    CMP AL,'z'
+    JA NAME_ERROR
+
+NAME_LETTER_FOUND:
+
+    INC NAME_LETTERS
+
+NAME_NEXT_CHAR:
+
+    INC DI
+    JMP NAME_CHECK_LOOP
+
+NAME_CHECK_DONE:
+
+    CMP NAME_LETTERS,3
+    JB NAME_ERROR
+    XOR BX,BX
+    MOV BL,NAME_LEN
+    MOV SI,OFFSET NAME_TEXT
+    MOV AL,'$'
+    MOV [SI+BX],AL
+    JMP MAIN_MENU
+
+NAME_ERROR:
+
+    LEA DX,NAME_INVALID
+    CALL PRINT
+
+    JMP READ_NAME
+
+MAIN_MENU:
+
+    LEA DX,WELCOME_MSG
+    CALL PRINT
+
+    CALL PRINT_NAME
+
+    LEA DX,MENU_TITLE
+    CALL PRINT
+
+    LEA DX,MENU1
+    CALL PRINT
+
+    MOV SI,0
+    CALL PRINT_STATUS
+    LEA DX,MENU2
+    CALL PRINT
+
+    MOV SI,1
+    CALL PRINT_STATUS
+    LEA DX,MENU3
+    CALL PRINT
+
+    MOV SI,2
+    CALL PRINT_STATUS
+    LEA DX,MENU0
+    CALL PRINT
+
+    LEA DX,MENU_PROMPT
+    CALL PRINT
+
+    CALL FLUSH_KEY
+
+    MOV AH,00H
+    INT 16H
+    CMP AL,'0'
+    JB MENU_ERROR
+    CMP AL,'3'
+    JA MENU_ERROR
+    MOV TEMP_CHAR,AL
+    CALL NEW_LINE
+
+    LEA DX,YOU_SELECTED
+    CALL PRINT
+
+    MOV AL,TEMP_CHAR
+    CALL PRINT_CHAR
+
+    CALL NEW_LINE
+
+    CMP TEMP_CHAR,'0'
+    JE MENU_EXIT
+    MOV AL,TEMP_CHAR
+    SUB AL,'1'
+    XOR AH,AH
+    MOV CUR_QUIZ,AX
+    MOV SI,CUR_QUIZ
+    CMP DONE_ARR[SI],1
+    JE ALREADY_ATTEMPTED
+    JMP START_QUIZ
+
+MENU_ERROR:
+
+    CALL NEW_LINE
+
+    LEA DX,MENU_INVALID
+    CALL PRINT
+
+    JMP MAIN_MENU
+
+ALREADY_ATTEMPTED:
+
+    LEA DX,ALREADY_MSG
+    CALL PRINT
+
+    JMP MAIN_MENU
+
+MENU_EXIT:
+
+    CMP ATTEMPTED_COUNT,0
+    JA ASK_DETAILS
+    JMP EXIT_PROGRAM
+
+START_QUIZ:
+
+    LEA DX,INSTR_TITLE
+    CALL PRINT
+
+    LEA DX,INSTR1
+    CALL PRINT
+
+    MOV SI,CUR_QUIZ
+    CALL PRINT_QUIZ_NAME
+    LEA DX,INSTR2
+    CALL PRINT
+
+    LEA DX,INSTR3
+    CALL PRINT
+
+    LEA DX,INSTR4
+    CALL PRINT
+
+    LEA DX,INSTR5
+    CALL PRINT
+
+    LEA DX,PRESS_START
+    CALL PRINT
+
+    CALL FLUSH_KEY
 
     MOV AH,00H
     INT 16H
 
-START_QUIZ:
-
+    MOV CUR_Q,0
+    MOV TIME_UP,0
+    MOV ANS_KEY,0
+    MOV ELAPSED,0
     MOV AH,00H
     INT 1AH
     MOV START_TICKS,DX
 
 Q_LOOP:
 
-    MOV AX,CUR_Q
-    CMP AX,TOTAL_Q
-    JAE SUBMIT
-
+    CMP CUR_Q,10
+    JAE SUBMIT_QUIZ
     CALL DISPLAY_QUESTION
-    CALL DISPLAY_TIME
     CALL GET_ANSWER
-
     CMP TIME_UP,1
-    JE SUBMIT
-
-    MOV SI,CUR_Q
+    JE SUBMIT_QUIZ
+    MOV SI,CUR_QUIZ
+    MOV DI,CUR_Q
+    CALL GET_INDEX
     MOV AL,ANS_KEY
-    CMP AL,'S'
-
-    JE Q_SKIP
-    MOV USER_ANS[SI],AL
-    JMP Q_NEXT
-
-Q_SKIP:
-
-    MOV USER_ANS[SI],0
-
-Q_NEXT:
-
+    MOV USER_ANS_ALL[SI],AL
     INC CUR_Q
     JMP Q_LOOP
 
-SUBMIT:
+SUBMIT_QUIZ:
 
     CALL CALC_RESULT
+    CALL SHOW_RESULT
+    CMP ATTEMPTED_COUNT,3
+    JAE ALL_QUIZZES_DONE
 
-    CMP TIME_UP,1
-    JNE SHOW_SUMMARY
+ASK_ANOTHER_LOOP:
 
-    MOV AH,09H
-    LEA DX,R1
-    INT 21H
+    CALL FLUSH_KEY
 
-    JMP SHOW_SUMMARY
-
-SHOW_SUMMARY:
-
-    MOV AH,09H
-    LEA DX,R2
-    INT 21H
-
-    MOV AH,09H
-    LEA DX,R3
-    INT 21H
-
-    MOV BL,CORRECT_COUNT
-    XOR BH,BH
-
-    CALL DECIMAL_OUTPUT
-    CALL NEW_LINE
-
-    MOV AH,09H
-    LEA DX,R4
-    INT 21H
-
-    MOV BL,WRONG_COUNT
-    XOR BH,BH
-
-    CALL DECIMAL_OUTPUT
-    CALL NEW_LINE
-
-    MOV AH,09H
-    LEA DX,R5
-    INT 21H
-
-    MOV BL,SKIP_COUNT
-    XOR BH,BH
-
-    CALL DECIMAL_OUTPUT
-    CALL NEW_LINE
-
-    MOV AH,09H
-    LEA DX,R6
-    INT 21H
-
-    MOV BL,PERCENT
-    XOR BH,BH
-
-    CALL DECIMAL_OUTPUT
-
-    MOV AH,09H
-    LEA DX,R7
-    INT 21H
-
-    CALL NEW_LINE
-
-    MOV AH,09H
-    MOV DX,OFFSET MSG_D
-    INT 21H
-
-FLUSH_KEY:
-
-    MOV AH,01H
-    INT 16H
-
-    JZ WAIT_DETAIL_KEY
+    LEA DX,ASK_ANOTHER_MSG
+    CALL PRINT
 
     MOV AH,00H
     INT 16H
-    JMP FLUSH_KEY
+    CALL TO_UPPER
+    CMP AL,'Y'
+    JE MAIN_MENU
+    CMP AL,'N'
+    JE ASK_DETAILS
+    CALL NEW_LINE
 
-WAIT_DETAIL_KEY:
+    LEA DX,YN_INVALID
+    CALL PRINT
+
+    JMP ASK_ANOTHER_LOOP
+
+ALL_QUIZZES_DONE:
+
+    LEA DX,ALL_DONE_MSG
+    CALL PRINT
+
+ASK_DETAILS:
+
+    CALL FLUSH_KEY
+
+    LEA DX,DETAILS_PROMPT
+    CALL PRINT
 
     MOV AH,00H
     INT 16H
-
-    AND AL,5FH
+    CALL TO_UPPER
     CMP AL,'D'
     JNE EXIT_PROGRAM
-
     CALL SHOW_DETAILS
-
-ASK_AGAIN:
-
-    MOV AH,09H
-    LEA DX,R17
-    INT 21H
-
-FLUSH_AGAIN:
-
-    MOV AH,01H
-    INT 16H
-
-    JZ WAIT_AGAIN_KEY
-
-    MOV AH,00H
-    INT 16H
-    JMP FLUSH_AGAIN
-
-WAIT_AGAIN_KEY:
-
-    MOV AH,00H
-    INT 16H
-
-    AND AL,5FH
-    CMP AL,'Y'
-    JE RESTART
-    CMP AL,'N'
-    JE EXIT_PROGRAM
-    JMP ASK_AGAIN
-
-RESTART:
-
-    MOV CUR_Q,0
-    MOV TIME_UP,0
-    MOV ANS_KEY,0
-    MOV ELAPSED,0
-    MOV CORRECT_COUNT,0
-    MOV WRONG_COUNT,0
-    MOV SKIP_COUNT,0
-    MOV PERCENT,0
-
-    XOR SI,SI
-
-RESET_LOOP:
-
-    MOV USER_ANS[SI],0
-    INC SI
-    CMP SI,10
-    JB RESET_LOOP
-
-    JMP START_QUIZ
 
 EXIT_PROGRAM:
 
+    LEA DX,THANK_YOU
+    CALL PRINT
+
+    CALL PRINT_NAME
+
+    LEA DX,THANK_YOU2
+    CALL PRINT
+
     CALL NEW_LINE
 
-    MOV AH,09H
-    LEA DX,R15
-    INT 21H
-
-    MOV AH,4CH
+    MOV AX,4C00H
     INT 21H
 
 MAIN ENDP
 
-DISPLAY_QUESTION PROC
+PRINT PROC
 
-    MOV SI,CUR_Q
-    SHL SI,1
-
-    MOV DX,QOFF[SI]
     MOV AH,09H
     INT 21H
+    RET
+
+PRINT ENDP
+
+NEW_LINE PROC
+
+    MOV DL,13
+    MOV AH,02H
+    INT 21H
+    MOV DL,10
+    MOV AH,02H
+    INT 21H
+    RET
+
+NEW_LINE ENDP
+
+PRINT_CHAR PROC
+
+    MOV DL,AL
+    MOV AH,02H
+    INT 21H
+    RET
+
+PRINT_CHAR ENDP
+
+PRINT_NAME PROC
+
+    LEA DX,NAME_TEXT
+    CALL PRINT
+
+    RET
+
+PRINT_NAME ENDP
+
+TO_UPPER PROC
+
+    CMP AL,'a'
+    JB TU_RET
+    CMP AL,'z'
+    JA TU_RET
+    SUB AL,20H
+
+TU_RET:
+
+    RET
+
+TO_UPPER ENDP
+
+FLUSH_KEY PROC
+
+FK_LOOP:
+
+    MOV AH,01H
+    INT 16H
+    JZ FK_RET
+    MOV AH,00H
+    INT 16H
+    JMP FK_LOOP
+
+FK_RET:
+
+    RET
+
+FLUSH_KEY ENDP
+
+PRINT_QUIZ_NAME PROC
+
+    CMP SI,0
+    JE PQN_0
+    CMP SI,1
+    JE PQN_1
+    LEA DX,QUIZ3_NAME
+    JMP PQN_PRINT
+
+PQN_0:
+
+    LEA DX,QUIZ1_NAME
+    JMP PQN_PRINT
+
+PQN_1:
+
+    LEA DX,QUIZ2_NAME
+
+PQN_PRINT:
+
+    CALL PRINT
+
+    RET
+
+PRINT_QUIZ_NAME ENDP
+
+PRINT_STATUS PROC
+
+    CMP DONE_ARR[SI],1
+    JE PS_DONE
+    LEA DX,STATUS_NOT
+    CALL PRINT
+
+    RET
+
+PS_DONE:
+
+    LEA DX,STATUS_DONE
+    CALL PRINT
+
+    RET
+
+PRINT_STATUS ENDP
+
+GET_INDEX PROC
+
+    MOV AX,SI
+    PUSH DI
+    MOV BX,10
+    MUL BX
+    POP DI
+    ADD AX,DI
+    MOV SI,AX
+    RET
+
+GET_INDEX ENDP
+
+DISPLAY_QUESTION PROC
+
+    CALL NEW_LINE
+
+    MOV SI,CUR_QUIZ
+    CALL PRINT_QUIZ_NAME
+    LEA DX,QUESTION_MSG
+    CALL PRINT
+
+    MOV AX,CUR_Q
+    INC AX
+    CALL DECIMAL_OUTPUT
+
+    LEA DX,OF_10_MSG
+    CALL PRINT
+
+    CALL DISPLAY_TIME
+
+    MOV SI,CUR_QUIZ
+    MOV DI,CUR_Q
+    CALL GET_INDEX
+    SHL SI,1
+    MOV DX,QOFF_ALL[SI]
+    CALL PRINT
+
+    LEA DX,ANSWER_PROMPT
+    CALL PRINT
 
     RET
 
@@ -305,278 +769,459 @@ DISPLAY_QUESTION ENDP
 DISPLAY_TIME PROC
 
     CALL CHECK_TIMER
-
     MOV AX,ELAPSED
     XOR DX,DX
-    MOV CX,18
-
-    DIV CX
-
+    MOV BX,18
+    DIV BX
+    CMP AX,TOTAL_SECONDS
+    JAE DT_ZERO
     MOV BX,TOTAL_SECONDS
     SUB BX,AX
-    JNS DT_OK
+    JMP DT_PRINT
+
+DT_ZERO:
 
     XOR BX,BX
 
-DT_OK:
+DT_PRINT:
 
     PUSH BX
-
-    MOV AH,09H
-    LEA DX,T1
-    INT 21H
+    LEA DX,TIME_LEFT_MSG
+    CALL PRINT
 
     POP BX
+    MOV AX,BX
+    PUSH BX
     CALL DECIMAL_OUTPUT
 
-    MOV AH,09H
-    LEA DX,T2
-    INT 21H
+    LEA DX,SECONDS_MSG
+    CALL PRINT
 
-    MOV DL,'['
-    MOV AH,02H
-    INT 21H
-
+    POP BX
     MOV AX,BX
-    SHR AX,3
+    XOR DX,DX
+    MOV CX,5
+    DIV CX
     MOV CX,AX
-
     JCXZ DT_BAR_DONE
 
-DT_BAR:
+DT_BAR_LOOP:
 
-    MOV DL,'#'
-    MOV AH,02H
-    INT 21H
+    MOV AL,'#'
+    PUSH CX
+    CALL PRINT_CHAR
 
-    LOOP DT_BAR
+    POP CX
+    LOOP DT_BAR_LOOP
 
 DT_BAR_DONE:
 
-    MOV DL,']'
-    MOV AH,02H
-    INT 21H
+    LEA DX,BAR_END
+    CALL PRINT
 
-    CALL NEW_LINE
     RET
 
 DISPLAY_TIME ENDP
-
-GET_ANSWER PROC
-
-    MOV ANS_KEY,0
-
-GA_LOOP:
-
-    CALL CHECK_TIMER
-    CMP TIME_UP,1
-    JE GA_DONE
-
-    MOV AH,01H
-    INT 16H
-    JZ GA_LOOP
-
-    MOV AH,00H
-    INT 16H
-    AND AL,5FH
-
-    CMP AL,'A'
-    JB GA_INVALID
-    CMP AL,'D'
-    JBE GA_ANSWER
-    CMP AL,'S'
-    JE GA_ANSWER
-
-    JMP GA_INVALID
-
-GA_ANSWER:
-
-    MOV ANS_KEY,AL
-
-    MOV AH,09H
-    LEA DX,SEL1
-    INT 21H
-
-    MOV DL,ANS_KEY
-    MOV AH,02H
-    INT 21H
-
-    CALL NEW_LINE
-
-GA_DONE:
-
-    RET
-
-GA_INVALID:
-
-    MOV AH,09H
-    LEA DX,INV1
-    INT 21H
-
-    CALL NEW_LINE
-    JMP GA_LOOP
-
-GET_ANSWER ENDP
 
 CHECK_TIMER PROC
 
     MOV AH,00H
     INT 1AH
-
     MOV AX,DX
     SUB AX,START_TICKS
-
     MOV ELAPSED,AX
     CMP AX,TOTAL_TICKS
+    JB CT_RET
+    MOV AL,1
+    MOV TIME_UP,AL
 
-    JB CT_OK
-    MOV TIME_UP,1
-
-CT_OK:
+CT_RET:
 
     RET
 
 CHECK_TIMER ENDP
 
+GET_ANSWER PROC
+
+    MOV ANS_KEY,0
+    CALL FLUSH_KEY
+
+GA_LOOP:
+
+    CALL CHECK_TIMER
+    CMP TIME_UP,1
+    JE GA_RET
+    MOV AH,01H
+    INT 16H
+    JZ GA_LOOP
+    MOV AH,00H
+    INT 16H
+    CALL TO_UPPER
+    CMP AL,'A'
+    JB GA_INVALID
+    CMP AL,'D'
+    JA GA_INVALID
+    MOV ANS_KEY,AL
+    MOV TEMP_CHAR,AL
+    CALL NEW_LINE
+
+    LEA DX,YOU_SELECTED
+    CALL PRINT
+
+    MOV AL,TEMP_CHAR
+    CALL PRINT_CHAR
+
+    CALL NEW_LINE
+
+    RET
+
+GA_INVALID:
+
+    LEA DX,INVALID_ANSWER
+    CALL PRINT
+
+    LEA DX,ANSWER_PROMPT
+    CALL PRINT
+
+    JMP GA_LOOP
+
+GA_RET:
+
+    RET
+
+GET_ANSWER ENDP
+
 CALC_RESULT PROC
 
-    XOR DI,DI
-    MOV CX,TOTAL_Q
+    MOV CUR_CORRECT,0
+    MOV CUR_WRONG,0
+    MOV CUR_SKIP,0
+    MOV CALC_Q,0
 
 CR_LOOP:
 
-    MOV AL,USER_ANS[DI]
+    CMP CALC_Q,10
+    JAE CR_PERCENT
+    MOV SI,CUR_QUIZ
+    MOV DI,CALC_Q
+    CALL GET_INDEX
+    MOV AL,USER_ANS_ALL[SI]
     CMP AL,0
-
     JE CR_SKIP
-    MOV BL,CORRECT_ANS[DI]
-
-    CMP AL,BL
+    CMP AL,CORRECT_ALL[SI]
     JE CR_CORRECT
-    INC WRONG_COUNT
-
+    INC CUR_WRONG
     JMP CR_NEXT
 
 CR_CORRECT:
 
-    INC CORRECT_COUNT
+    INC CUR_CORRECT
     JMP CR_NEXT
 
 CR_SKIP:
 
-    INC SKIP_COUNT
+    INC CUR_SKIP
 
 CR_NEXT:
 
-    INC DI
-    LOOP CR_LOOP
+    INC CALC_Q
+    JMP CR_LOOP
 
-    MOV AL,CORRECT_COUNT
-    XOR AH,AH
+CR_PERCENT:
 
-    MOV BL,100
-    MUL BL
-    MOV CX,TOTAL_Q
-
-    XOR DX,DX
-    DIV CX
-    MOV PERCENT,AL
-
+    XOR AX,AX
+    MOV AL,CUR_CORRECT
+    MOV BX,100
+    MUL BX
+    MOV BX,10
+    DIV BX
+    MOV CUR_PERCENT,AL
+    MOV SI,CUR_QUIZ
+    MOV AL,CUR_CORRECT
+    MOV CORRECT_ARR[SI],AL
+    MOV AL,CUR_WRONG
+    MOV WRONG_ARR[SI],AL
+    MOV AL,CUR_SKIP
+    MOV SKIP_ARR[SI],AL
+    MOV AL,CUR_PERCENT
+    MOV PERCENT_ARR[SI],AL
+    MOV AL,1
+    MOV DONE_ARR[SI],AL
+    INC ATTEMPTED_COUNT
     RET
 
 CALC_RESULT ENDP
 
-SHOW_DETAILS PROC
+SHOW_RESULT PROC
 
-    MOV AH,09H
-    LEA DX,R9
-    INT 21H
+    CMP TIME_UP,1
+    JNE SR_TITLE
+    LEA DX,TIME_UP_MSG
+    CALL PRINT
 
-    CALL NEW_LINE
+SR_TITLE:
 
-    XOR DI,DI
+    LEA DX,RESULT_TITLE
+    CALL PRINT
 
-SD_LOOP:
+    LEA DX,NAME_LABEL
+    CALL PRINT
 
-    MOV AX,DI
-    CMP AX,TOTAL_Q
-    JAE SD_DONE
+    CALL PRINT_NAME
 
-    MOV DL,'Q'
-    MOV AH,02H
-    INT 21H
+    LEA DX,QUIZ_LABEL
+    CALL PRINT
 
-    MOV BX,DI
-    INC BX
+    MOV SI,CUR_QUIZ
+    CALL PRINT_QUIZ_NAME
+    LEA DX,CORRECT_LABEL
+    CALL PRINT
+
+    XOR AX,AX
+    MOV AL,CUR_CORRECT
     CALL DECIMAL_OUTPUT
 
-    MOV AH,09H
-    LEA DX,R10
-    INT 21H
+    LEA DX,WRONG_LABEL
+    CALL PRINT
 
-    MOV AL,USER_ANS[DI]
-    CMP AL,0
-    JNE SD_PRINT_ANS
-    MOV DL,'-'
+    XOR AX,AX
+    MOV AL,CUR_WRONG
+    CALL DECIMAL_OUTPUT
 
-    JMP SD_PRINT_CHAR
+    LEA DX,SKIP_LABEL
+    CALL PRINT
 
-SD_PRINT_ANS:
+    XOR AX,AX
+    MOV AL,CUR_SKIP
+    CALL DECIMAL_OUTPUT
 
-    MOV DL,AL
+    LEA DX,PERCENT_LABEL
+    CALL PRINT
 
-SD_PRINT_CHAR:
+    XOR AX,AX
+    MOV AL,CUR_PERCENT
+    CALL DECIMAL_OUTPUT
 
-    MOV AH,02H
-    INT 21H
+    LEA DX,PERCENT_SIGN
+    CALL PRINT
 
-    MOV AH,09H
-    LEA DX,R16
-    INT 21H
+    RET
 
-    MOV DL,CORRECT_ANS[DI]
-    MOV AH,02H
-    INT 21H
+SHOW_RESULT ENDP
 
-    MOV AH,09H
-    LEA DX,R11
-    INT 21H
+SHOW_DETAILS PROC
 
-    MOV AL,USER_ANS[DI]
-    CMP AL,0
-    JE SD_SKIPPED
+    LEA DX,DETAILS_TITLE
+    CALL PRINT
 
-    MOV BL,CORRECT_ANS[DI]
-    CMP AL,BL
-    JE SD_CORRECT
+    LEA DX,NAME_LABEL
+    CALL PRINT
 
-    MOV AH,09H
-    LEA DX,R13
-    INT 21H
+    CALL PRINT_NAME
 
-    JMP SD_NEXT
+    MOV DETAIL_IDX,0
 
-SD_CORRECT:
+SD_QUIZ_LOOP:
 
-    MOV AH,09H
-    LEA DX,R12
-    INT 21H
+    CMP DETAIL_IDX,3
+    JAE SD_OVERALL
+    LEA DX,QUIZ_LABEL
+    CALL PRINT
 
-    JMP SD_NEXT
+    MOV SI,DETAIL_IDX
+    CALL PRINT_QUIZ_NAME
+    LEA DX,STATUS_LABEL
+    CALL PRINT
 
-SD_SKIPPED:
+    MOV SI,DETAIL_IDX
+    CMP DONE_ARR[SI],1
+    JE SD_ATTEMPTED
+    LEA DX,NOT_ATTEMPTED_MSG
+    CALL PRINT
 
-    MOV AH,09H
-    LEA DX,R14
-    INT 21H
+    JMP SD_NEXT_QUIZ
 
-SD_NEXT:
+SD_ATTEMPTED:
 
-    CALL NEW_LINE
-    INC DI
-    JMP SD_LOOP
+    LEA DX,ATTEMPTED_MSG
+    CALL PRINT
 
-SD_DONE:
+    LEA DX,CORRECT_LABEL
+    CALL PRINT
+
+    XOR AX,AX
+    MOV SI,DETAIL_IDX
+    MOV AL,CORRECT_ARR[SI]
+    CALL DECIMAL_OUTPUT
+
+    LEA DX,WRONG_LABEL
+    CALL PRINT
+
+    XOR AX,AX
+    MOV SI,DETAIL_IDX
+    MOV AL,WRONG_ARR[SI]
+    CALL DECIMAL_OUTPUT
+
+    LEA DX,SKIP_LABEL
+    CALL PRINT
+
+    XOR AX,AX
+    MOV SI,DETAIL_IDX
+    MOV AL,SKIP_ARR[SI]
+    CALL DECIMAL_OUTPUT
+
+    LEA DX,PERCENT_LABEL
+    CALL PRINT
+
+    XOR AX,AX
+    MOV SI,DETAIL_IDX
+    MOV AL,PERCENT_ARR[SI]
+    CALL DECIMAL_OUTPUT
+
+    LEA DX,PERCENT_SIGN
+    CALL PRINT
+
+    MOV DETAIL_Q,0
+
+SD_Q_LOOP:
+
+    CMP DETAIL_Q,10
+    JAE SD_NEXT_QUIZ
+    LEA DX,Q_LABEL
+    CALL PRINT
+
+    MOV AX,DETAIL_Q
+    INC AX
+    CALL DECIMAL_OUTPUT
+
+    MOV SI,DETAIL_IDX
+    MOV DI,DETAIL_Q
+    CALL GET_INDEX
+    MOV AL,USER_ANS_ALL[SI]
+    MOV TEMP_CHAR,AL
+    MOV AL,CORRECT_ALL[SI]
+    MOV TEMP_CORRECT,AL
+    LEA DX,YOUR_ANS_LABEL
+    CALL PRINT
+
+    CMP TEMP_CHAR,0
+    JE SD_YOUR_SKIP
+    MOV AL,TEMP_CHAR
+    CALL PRINT_CHAR
+
+    JMP SD_CORRECT_PRINT
+
+SD_YOUR_SKIP:
+
+    MOV AL,'-'
+    CALL PRINT_CHAR
+
+SD_CORRECT_PRINT:
+
+    LEA DX,CORRECT_ANS_LABEL
+    CALL PRINT
+
+    MOV AL,TEMP_CORRECT
+    CALL PRINT_CHAR
+
+    LEA DX,STATUS2_LABEL
+    CALL PRINT
+
+    CMP TEMP_CHAR,0
+    JE SD_STATUS_SKIP
+    MOV AL,TEMP_CHAR
+    CMP AL,TEMP_CORRECT
+    JE SD_STATUS_CORRECT
+    LEA DX,WRONG_WORD
+    CALL PRINT
+
+    JMP SD_Q_NEXT
+
+SD_STATUS_CORRECT:
+
+    LEA DX,CORRECT_WORD
+    CALL PRINT
+
+    JMP SD_Q_NEXT
+
+SD_STATUS_SKIP:
+
+    LEA DX,SKIPPED_WORD
+    CALL PRINT
+
+SD_Q_NEXT:
+
+    INC DETAIL_Q
+    JMP SD_Q_LOOP
+
+SD_NEXT_QUIZ:
+
+    INC DETAIL_IDX
+    JMP SD_QUIZ_LOOP
+
+SD_OVERALL:
+
+    LEA DX,OVERALL_TITLE
+    CALL PRINT
+
+    LEA DX,ATTEMPTED_LABEL
+    CALL PRINT
+
+    XOR AX,AX
+    MOV AL,ATTEMPTED_COUNT
+    CALL DECIMAL_OUTPUT
+
+    LEA DX,OUT_OF_3
+    CALL PRINT
+
+    XOR AX,AX
+    MOV SI,0
+    MOV AL,CORRECT_ARR[SI]
+    MOV TOTAL_CORRECT,AL
+    MOV SI,1
+    MOV AL,CORRECT_ARR[SI]
+    ADD TOTAL_CORRECT,AL
+    MOV SI,2
+    MOV AL,CORRECT_ARR[SI]
+    ADD TOTAL_CORRECT,AL
+
+    LEA DX,TOTAL_CORRECT_LABEL
+    CALL PRINT
+
+    XOR AX,AX
+    MOV AL,TOTAL_CORRECT
+    CALL DECIMAL_OUTPUT
+
+    CMP ATTEMPTED_COUNT,0
+    JE SD_PERCENT_ZERO
+    XOR AX,AX
+    MOV AL,ATTEMPTED_COUNT
+    MOV BL,10
+    MUL BL
+    MOV BX,AX
+    XOR AX,AX
+    MOV AL,TOTAL_CORRECT
+    MOV CX,100
+    MUL CX
+    DIV BX
+    MOV OVERALL_PERCENT,AL
+    JMP SD_PERCENT_PRINT
+
+SD_PERCENT_ZERO:
+
+    MOV OVERALL_PERCENT,0
+
+SD_PERCENT_PRINT:
+
+    LEA DX,OVERALL_PERCENT_LABEL
+    CALL PRINT
+
+    XOR AX,AX
+    MOV AL,OVERALL_PERCENT
+    CALL DECIMAL_OUTPUT
+
+    LEA DX,PERCENT_SIGN
+    CALL PRINT
 
     RET
 
@@ -584,53 +1229,36 @@ SHOW_DETAILS ENDP
 
 DECIMAL_OUTPUT PROC
 
-    MOV AX,BX
     CMP AX,0
     JNE DO_START
-
-    MOV DL,'0'
-    MOV AH,02H
-    INT 21H
+    MOV AL,'0'
+    CALL PRINT_CHAR
 
     RET
 
 DO_START:
 
-    XOR SI,SI
-    MOV CX,10
+    XOR CX,CX
+    MOV BX,10
 
-DO_DIVIDE:
+DO_DIV_LOOP:
 
     XOR DX,DX
-    DIV CX
+    DIV BX
     PUSH DX
-    INC SI
+    INC CX
     CMP AX,0
-    JNE DO_DIVIDE
-    MOV CX,SI
+    JNE DO_DIV_LOOP
 
-DO_PRINT:
+DO_PRINT_LOOP:
 
     POP DX
     ADD DL,30H
     MOV AH,02H
     INT 21H
-
-    LOOP DO_PRINT
+    LOOP DO_PRINT_LOOP
     RET
 
 DECIMAL_OUTPUT ENDP
-
-NEW_LINE PROC
-
-    MOV AH,02H
-    MOV DL,0DH
-    INT 21H
-
-    MOV DL,0AH
-    INT 21H
-    RET
-
-NEW_LINE ENDP
 
 END MAIN

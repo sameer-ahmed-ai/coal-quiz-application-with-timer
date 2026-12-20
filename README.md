@@ -1,48 +1,41 @@
-# Quiz Application with Timer — EMU8086 Assembly
+# Multi Subject Quiz Application with Timer (EMU8086 Assembly)
 
-A single-user MCQ quiz written in **8086 Assembly language** for my Computer
-Organization & Assembly Language (COAL) course project, built and run in **EMU8086**.
-
-![Quiz Application with Timer](screenshots/coal-quiz.png)
+A console quiz application written in 8086 Assembly for the Computer Organization & Assembly Language (COAL) course project at Barani Institute of Information Technology (BIIT).
 
 ## Features
 
-- 10 fixed MCQs on COAL topics (SHL, LOOP, interrupts, registers and more)
-- One overall **2-minute timer** for the whole quiz
-  - Time is read from the BIOS tick counter with `INT 1AH` (2184 ticks = 2 minutes)
-  - The timer keeps running continuously while you answer
-- **Non-blocking keyboard input** with `INT 16H` polling, so the timer never pauses
-  while waiting for a key
-- Press **A / B / C / D** to answer, **S** to skip a question (skip is permanent)
-- Invalid keys are handled — the quiz asks again instead of crashing
-- **Auto-submit** when time expires
-- Result summary: correct, wrong and skipped counts, percentage, and a
-  **View Quiz Details** screen showing every question with your answer and the correct answer
-- Restart option to play again
-
-## How the code is organised
-
-- Questions, correct answers and user answers are stored in **arrays**
-  (`QOFF`, `CORRECT_ANS`, `USER_ANS`)
-- 9 procedures including `MAIN` — display, input polling, timer check,
-  result calculation and details view are separate `PROC`s linked with `CALL`
-  and shared variables
+- **Student name entry** with validation: minimum 3 letters, letters and spaces only. Empty, short, numeric or symbol names are rejected.
+- **Quiz menu** with three subjects:
+  1. Computer Quiz
+  2. Cyber Quiz
+  3. COAL Quiz
+- **10 questions per quiz** (30 questions in total), each with four options (A–D).
+- **1 minute 30 seconds timer** per quiz, using BIOS timer ticks (`INT 1AH`, 1638 ticks = 90 seconds).
+- **No skip option:** only A, B, C or D moves to the next question. Invalid keys are rejected while the timer keeps running (non-blocking keyboard polling with `INT 16H`).
+- **Multiple attempts:** after finishing one quiz, the student can attempt another subject. An already attempted quiz cannot be retaken.
+- **Details screen:** press D to view the student name, attempted quizzes, per-quiz correct/wrong/skipped-due-to-time counts, percentage, question-wise answers and overall progress.
 
 ## Files
 
-| File | What it is |
-|---|---|
-| `quiz_application_with_timer.asm` | Final project code |
-| `quiz_application_with_timer_commented.asm` | Same code with a comment on every line, including full forms of all short label/variable names |
+| File | Description |
+| --- | --- |
+| `quiz_application_with_timer.asm` | Main source code |
+| `quiz_application_with_timer_commented.asm` | Same code with explanatory comments |
 
-## How to run
+## How to Run
 
-1. Open **EMU8086**
-2. Open `quiz_application_with_timer.asm`
-3. Click **Emulate**, then **Run**
-4. Press any key to start the quiz
+1. Open the `.asm` file in **EMU8086**.
+2. Assemble and run the program.
+3. Enter your name, choose a quiz from the menu and answer with keys A–D before the timer ends.
+
+## Concepts Used
+
+- BIOS interrupts: `INT 1AH` (timer ticks), `INT 16H` (keyboard polling)
+- DOS interrupts: `INT 21H` (string input/output)
+- Arrays for questions, answer keys, user answers and per-quiz progress
+- Procedures, loops, conditional jumps and input validation
 
 ## Author
 
-**Sameer Ahmed** — BS Artificial Intelligence, Arid University, Rawalpindi ·
-[LinkedIn](https://www.linkedin.com/in/sameer-ahmed-75111a359/)
+**Sameer Ahmed** — BS Artificial Intelligence, BIIT Rawalpindi
+GitHub: [sameer-ahmed-ai](https://github.com/sameer-ahmed-ai)
